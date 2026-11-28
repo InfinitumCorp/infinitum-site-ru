@@ -1,7 +1,7 @@
 #!/bin/bash
 # Live checks for the Russia copy, run from anywhere: bash scripts/check.sh
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=/dev/null
 . ./site.env
 BASE="https://$HOST"
