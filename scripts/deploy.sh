@@ -21,8 +21,20 @@ tar -xzf "$TMP/src.tgz" --strip-components=1 -C "$TMP/src"
 case "$BUILD" in
   none) OUT=$TMP/src ;;
   vite) (cd "$TMP/src" && npm ci --no-audit --no-fund >/dev/null && npx vite build >/dev/null); OUT=$TMP/src/${DIST:-dist} ;;
+  nitro-node)
+    # Server-rendered (TanStack Start/Nitro) app: build Nitro's standalone Node server instead of the
+    # Cloudflare Worker. Only this temporary copy changes; the source repo keeps its Worker build.
+    sed -i 's/preset: "cloudflare_module"/preset: "node_server"/' "$TMP/src/vite.config.ts"
+    grep -q 'preset: "node_server"' "$TMP/src/vite.config.ts" || { echo "[$NAME] could not switch the Nitro preset" >&2; exit 1; }
+    (cd "$TMP/src" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+    OUT=$TMP/src/.output ;;
   *) echo "unknown BUILD=$BUILD" >&2; exit 1 ;;
 esac
+if [ "$BUILD" = nitro-node ]; then
+  test -f "$OUT/server/index.mjs" || { echo "[$NAME] no server/index.mjs in $OUT" >&2; exit 1; }
+  # Nitro bundles its own server/node_modules; ship the whole output.
+  tar -czf "$TMP/site.tgz" -C "$OUT" --exclude='wrangler.json' server public
+else
 test -f "$OUT/index.html" || { echo "[$NAME] no index.html in $OUT" >&2; exit 1; }
 # Ship only what the browser needs: no repo metadata, tooling or hosting config.
 tar -czf "$TMP/site.tgz" -C "$OUT" \
@@ -30,6 +42,7 @@ tar -czf "$TMP/site.tgz" -C "$OUT" \
   --exclude='package.json' --exclude='package-lock.json' --exclude='*.md' --exclude='scripts' \
   --exclude='vercel.json' --exclude='wrangler.jsonc' --exclude='.vercelignore' --exclude='.assetsignore' \
   --exclude='whop.app.json' --exclude='vite.config.*' --exclude='_headers' .
+fi
 echo "[$NAME] package $(du -h "$TMP/site.tgz" | cut -f1), $(tar -tzf "$TMP/site.tgz" | grep -vc '/$') files"
 if [ "${DRY_RUN:-}" = 1 ]; then
   cp "$TMP/site.tgz" "${DRY_RUN_OUT:-./$NAME-$SOURCE_SHA.tgz}"
