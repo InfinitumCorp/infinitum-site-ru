@@ -36,12 +36,13 @@ if [ "$BUILD" = nitro-node ]; then
   tar -czf "$TMP/site.tgz" -C "$OUT" --exclude='wrangler.json' server public
 else
 test -f "$OUT/index.html" || { echo "[$NAME] no index.html in $OUT" >&2; exit 1; }
-# Ship only what the browser needs: no repo metadata, tooling or hosting config.
+# Ship only what the browser needs: no repo metadata, tooling or hosting config. scalvs/ is skipped
+# like the main build skips it (SCALVS.ai is its own site; shipping it made a thin duplicate at /scalvs).
 tar -czf "$TMP/site.tgz" -C "$OUT" \
   --exclude='.git*' --exclude='.github' --exclude='.grok' --exclude='node_modules' \
   --exclude='package.json' --exclude='package-lock.json' --exclude='*.md' --exclude='scripts' \
   --exclude='vercel.json' --exclude='wrangler.jsonc' --exclude='.vercelignore' --exclude='.assetsignore' \
-  --exclude='whop.app.json' --exclude='vite.config.*' --exclude='_headers' .
+  --exclude='./scalvs' --exclude='whop.app.json' --exclude='vite.config.*' --exclude='_headers' .
 fi
 echo "[$NAME] package $(du -h "$TMP/site.tgz" | cut -f1), $(tar -tzf "$TMP/site.tgz" | grep -vc '/$') files"
 if [ "${DRY_RUN:-}" = 1 ]; then
