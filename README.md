@@ -17,6 +17,7 @@ it is set up; `russia-web` is retired after its three sites have moved.
 | Serving | nginx from `/var/www/infinitum-site/current` (one directory per source commit, 3 kept) |
 | TLS | Let's Encrypt (webroot, no email), renewed by `certbot.timer`, nginx reloaded by a deploy hook |
 | Build | Static files, no build on the PC; the server needs no GitHub or npm |
+| Redirects | `scripts/redirects.mjs` turns the source's `vercel.json` redirects into nginx rules at deploy (needs `node` on the PC), plus the main site's 301s for a trailing slash or `.html` |
 
 ## Deploy or upgrade
 
@@ -42,5 +43,5 @@ HTTP; the next run after the DNS record exists gets the certificate and switches
 
 ## Checks
 
-`scripts/check.sh`: home page 200 with the right title, HTTP → HTTPS 301, HSTS, `nosniff`, dotfiles
+`scripts/check.sh`: home page 200 with the right title, sitemap, source redirects, trailing-slash 301, HTTP → HTTPS 301, HSTS, `nosniff`, dotfiles
 hidden. CI runs `shellcheck` and validates `site.env` on every push; the live check is manual only.

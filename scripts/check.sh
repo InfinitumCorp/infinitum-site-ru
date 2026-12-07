@@ -21,4 +21,10 @@ check "HSTS" grep -qi '^strict-transport-security:' <<<"$hdrs"
 check "nosniff" grep -qi '^x-content-type-options: nosniff' <<<"$hdrs"
 code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$BASE/.git/config")
 check "dotfiles hidden (got $code)" grep -qE '^(403|404)$' <<<"$code"
+code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$BASE/sitemap.xml")
+check "sitemap.xml (got $code)" test "$code" = 200
+loc=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' "$BASE/scalvs")
+check "source redirects applied (/scalvs: $loc)" grep -q '^301 .*/products/scalus$' <<<"$loc"
+loc=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' "$BASE/about/")
+check "trailing slash removed (/about/: $loc)" grep -q '^301 .*/about$' <<<"$loc"
 exit $fail

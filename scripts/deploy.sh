@@ -36,6 +36,11 @@ if [ "$BUILD" = nitro-node ]; then
   tar -czf "$TMP/site.tgz" -C "$OUT" --exclude='wrangler.json' server public
 else
 test -f "$OUT/index.html" || { echo "[$NAME] no index.html in $OUT" >&2; exit 1; }
+# The source's redirects (vercel.json) as nginx rules; setup.sh includes them. Hidden by nginx (dotfile).
+if [ -f "$OUT/vercel.json" ]; then
+  command -v node >/dev/null || { echo "[$NAME] node is needed to convert vercel.json redirects" >&2; exit 1; }
+  node scripts/redirects.mjs "$OUT/vercel.json" > "$OUT/.redirects.conf"
+fi
 # Ship only what the browser needs: no repo metadata, tooling or hosting config. scalvs/ is skipped
 # like the main build skips it (SCALVS.ai is its own site; shipping it made a thin duplicate at /scalvs).
 tar -czf "$TMP/site.tgz" -C "$OUT" \

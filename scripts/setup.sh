@@ -97,6 +97,10 @@ MYIP=${SERVER_IP:-$(curl -fsS -m 5 -H 'Metadata-Flavor: Google' \
   http://169.254.169.254/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip || true)}
 CERT=/etc/letsencrypt/live/$HOST/fullchain.pem
 
+# Redirects generated from the source's vercel.json by deploy.sh (static sites only).
+REDIRECTS=""
+if [ "$MODE" = static ] && sudo test -f "$WEBROOT/.redirects.conf"; then REDIRECTS="    include $WEBROOT/.redirects.conf;"; fi
+
 site_block() { # $1 = listen/TLS lines, $2 = extra lines (HSTS or the ACME location)
   cat <<EOF
 server {
@@ -112,6 +116,7 @@ $1
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
 ${2:-}
+$REDIRECTS
     location ~ /\. { deny all; }
     location /assets/ { expires 30d; add_header Cache-Control "public, immutable"; try_files \$uri =404; }
     location / { try_files \$uri $FALLBACK; }
